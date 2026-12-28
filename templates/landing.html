@@ -24,7 +24,7 @@
         </p>
         <div class="hero-actions">
             <a href="{{ url_for('register') }}" class="hero-btn">Create free account</a>
-            <a href="#features" class="hero-btn">See how it works</a>
+            <a href="#how-it-works" id="how-it-works-btn" class="hero-btn">See how it works</a>
         </div>
     </div>
 
@@ -106,4 +106,62 @@
     </div>
 </section>
 
+<div id="video-modal" class="video-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="video-modal-title" aria-hidden="true">
+    <div class="video-modal">
+        <div class="video-modal-header">
+            <span id="video-modal-title" class="video-modal-title">How Spendly works</span>
+            <button type="button" id="video-modal-close" class="video-modal-close" aria-label="Close modal">&times;</button>
+        </div>
+        <div class="video-modal-frame">
+            <iframe
+                id="video-modal-iframe"
+                src=""
+                data-src="https://www.youtube.com/embed/dQw4w9WgXcQ?autoplay=1"
+                title="How Spendly works"
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                allowfullscreen>
+            </iframe>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+    (function () {
+        const openBtn = document.getElementById("how-it-works-btn");
+        const modal = document.getElementById("video-modal");
+        const closeBtn = document.getElementById("video-modal-close");
+        const iframe = document.getElementById("video-modal-iframe");
+
+        if (!openBtn || !modal || !closeBtn || !iframe) return;
+
+        function openModal(event) {
+            event.preventDefault();
+            iframe.src = iframe.dataset.src;
+            modal.classList.add("is-open");
+            modal.setAttribute("aria-hidden", "false");
+        }
+
+        function closeModal() {
+            modal.classList.remove("is-open");
+            modal.setAttribute("aria-hidden", "true");
+            iframe.src = "";
+        }
+
+        openBtn.addEventListener("click", openModal);
+        closeBtn.addEventListener("click", closeModal);
+        modal.addEventListener("click", function (event) {
+            if (event.target === modal) {
+                closeModal();
+            }
+        });
+        document.addEventListener("keydown", function (event) {
+            if (event.key === "Escape" && modal.classList.contains("is-open")) {
+                closeModal();
+            }
+        });
+    })();
+</script>
 {% endblock %}
