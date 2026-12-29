@@ -1,5 +1,101 @@
-# Students will write this file in Step 1 — Database Setup
-# This file should contain:
-#   get_db()   — returns a SQLite connection with row_factory and foreign keys enabled
-#   init_db()  — creates all tables using CREATE TABLE IF NOT EXISTS
-#   seed_db()  — inserts sample data for development
+import datetime
+import os
+import sqlite3
+from werkzeug.security import generate_password_hash
+
+BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+DB_PATH = os.path.join(BASE_DIR, "expense_tracker.db")
+
+CATEGORIES = (
+    "Food",
+    "Transport",
+    "Bills",
+    "Health",
+    "Entertainment",
+    "Shopping",
+    "Other",
+)
+
+
+def get_db():
+    """Return a SQLite connection with Row factory and foreign keys enabled."""
+    conn = sqlite3.connect(DB_PATH)
+    conn.row_factory = sqlite3.Row
+    conn.execute("PRAGMA foreign_keys = ON")
+    return conn
+
+
+def init_db():
+    """Create database tables if they do not already exist."""
+    conn = get_db()
+    try:
+        with conn:
+            conn.execute(
+                """
+                CREATE TABLE IF NOT EXISTS users (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    name TEXT NOT NULL,
+                    email TEXT UNIQUE NOT NULL,
+                    password_hash TEXT NOT NULL,
+                    created_at TEXT DEFAULT (datetime('now'))
+                )
+                """
+            )
+            conn.execute(
+                """
+                CREATE TABLE IF NOT EXISTS expenses (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    user_id INTEGER NOT NULL,
+                    amount REAL NOT NULL,
+                    category TEXT NOT NULL,
+                    date TEXT NOT NULL,
+                    description TEXT,
+                    created_at TEXT DEFAULT (datetime('now')),
+                    FOREIGN KEY (user_id) REFERENCES users (id)
+                )
+                """
+            )
+    finally:
+        conn.close()
+
+
+def seed_db():
+    """Insert demo user and 8 sample expenses if the users table is empty."""
+    conn = get_db()
+    try:
+        existing = conn.execute("SELECT COUNT(*) FROM users").fetchone()[0]
+        if existing > 0:
+            return
+
+        password_hash = generate_password_hash("demo123")
+        today = datetime.date.today()
+
+        def month_date(day: int) -> str:
+            return today.replace(day=day).strftime("%Y-%m-%d")
+
+        sample_expenses = [
+            (12.50, "Food", month_date(2), "Morning coffee and bagel"),
+            (28.00, "Transport", month_date(4), "Metro card top-up"),
+            (95.00, "Bills", month_date(6), "Monthly internet bill"),
+            (45.00, "Health", month_date(9), "Pharmacy vitamins"),
+            (18.99, "Entertainment", month_date(12), "Movie ticket"),
+            (64.25, "Shopping", month_date(15), "Running socks and water bottle"),
+            (15.00, "Other", month_date(18), "Gift wrapping supplies"),
+            (32.40, "Food", month_date(21), "Grocery store essentials"),
+        ]
+
+        with conn:
+            cursor = conn.execute(
+                "INSERT INTO users (name, email, password_hash) VALUES (?, ?, ?)",
+                ("Demo User", "demo@spendly.com", password_hash),
+            )
+            user_id = cursor.lastrowid
+            conn.executemany(
+                """
+                INSERT INTO expenses (user_id, amount, category, date, description)
+                VALUES (?, ?, ?, ?, ?)
+                """,
+                [(user_id, amt, cat, dt, desc) for amt, cat, dt, desc in sample_expenses],
+            )
+    finally:
+        conn.close()
