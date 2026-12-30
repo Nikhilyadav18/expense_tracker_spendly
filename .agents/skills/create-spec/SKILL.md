@@ -1,6 +1,7 @@
 ---
 name: create-spec
 description: "Create a feature branch and spec file for the next Spendly feature. Usage: /create-spec <step number> <feature name>, e.g. /create-spec 2 registration"
+argument-hint: "<step number> <feature name>"
 ---
 
 You are a senior developer planning a new feature for the

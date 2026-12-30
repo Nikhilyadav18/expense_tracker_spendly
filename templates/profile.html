@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+
+{% block title %}Profile — Spendly{% endblock %}
+
+{% block head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/profile.css') }}">
+{% endblock %}
+
+{% block content %}
+<section class="profile-page">
+    <header class="profile-header">
+        <p class="profile-kicker">Account</p>
+        <h1 class="profile-title">Your Profile</h1>
+        <p class="profile-subtitle">Manage your account details and review your spending overview.</p>
+    </header>
+
+    <div class="profile-card profile-identity" aria-label="Account identity">
+        <div class="profile-avatar" aria-hidden="true">{{ initials }}</div>
+        <div class="profile-identity-info">
+            <h2 class="profile-name">{{ user["name"] }}</h2>
+            <p class="profile-email">{{ user["email"] }}</p>
+            <p class="profile-meta">Member since {{ member_since }}</p>
+        </div>
+    </div>
+
+    <div class="profile-summary-grid" aria-label="Expense summary">
+        <div class="profile-card profile-stat-card">
+            <span class="profile-stat-label">Expenses logged</span>
+            <span class="profile-stat-value">{{ expense_count }}</span>
+            {% if expense_count == 0 %}
+            <span class="profile-stat-hint">No expenses recorded yet.</span>
+            {% else %}
+            <span class="profile-stat-hint">Total entries in your ledger</span>
+            {% endif %}
+        </div>
+
+        <div class="profile-card profile-stat-card">
+            <span class="profile-stat-label">Total spent</span>
+            <span class="profile-stat-value">₹{{ "%.2f"|format(total_spent) }}</span>
+            {% if expense_count == 0 %}
+            <span class="profile-stat-hint">Add your first expense to start tracking.</span>
+            {% else %}
+            <span class="profile-stat-hint">Cumulative recorded amount</span>
+            {% endif %}
+        </div>
+
+        <div class="profile-card profile-stat-card">
+            <span class="profile-stat-label">Top category</span>
+            <span class="profile-stat-value">{{ top_category }}</span>
+            <span class="profile-stat-hint">Sample preview</span>
+        </div>
+    </div>
+
+    <div class="profile-panels-grid">
+        <div class="profile-card profile-section-card" aria-label="Category breakdown">
+        <div class="profile-section-header">
+            <h2 class="profile-section-title">Category Breakdown</h2>
+            <span class="sample-tag">Sample data</span>
+        </div>
+        <div class="category-list">
+            {% for cat in category_breakdown %}
+            <div class="category-row">
+                <div class="category-row-top">
+                    <span class="category-name">{{ cat.name }}</span>
+                    <span class="category-amount">₹{{ "%.2f"|format(cat.amount) }}</span>
+                </div>
+                <div class="category-track">
+                    <div class="category-fill {{ cat.bar_class }}" style="width: {{ cat.percent }}%"></div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <div class="profile-card profile-section-card" aria-label="Recent transactions">
+        <div class="profile-section-header">
+            <h2 class="profile-section-title">Recent Transactions</h2>
+            <span class="sample-tag">Sample data</span>
+        </div>
+        <div class="table-wrap">
+            <table class="tx-table">
+                <thead>
+                    <tr>
+                        <th>Date</th>
+                        <th>Description</th>
+                        <th>Category</th>
+                        <th class="tx-amount-col">Amount</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for tx in recent_transactions %}
+                    <tr>
+                        <td class="tx-date">{{ tx.date }}</td>
+                        <td>{{ tx.description }}</td>
+                        <td><span class="cat-badge {{ tx.badge_class }}">{{ tx.category }}</span></td>
+                        <td class="tx-amount">₹{{ "%.2f"|format(tx.amount) }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    </div>
+
+    <div class="profile-actions">
+        <a href="{{ url_for('add_expense') }}" class="btn-primary">Add expense</a>
+        <a href="{{ url_for('landing') }}" class="btn-ghost">Back to home</a>
+        <a href="{{ url_for('logout') }}" class="btn-ghost profile-signout">Sign out</a>
+    </div>
+</section>
+{% endblock %}
