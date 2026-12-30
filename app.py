@@ -3,7 +3,15 @@ import re
 import sqlite3
 from flask import Flask, redirect, render_template, request, session, url_for
 from werkzeug.security import check_password_hash, generate_password_hash
-from database.db import create_user, get_db, get_user_by_email, init_db, seed_db
+from database.db import (
+    create_user,
+    get_db,
+    get_user_by_email,
+    get_user_by_id,
+    get_user_expense_summary,
+    init_db,
+    seed_db,
+)
 
 app = Flask(__name__)
 app.secret_key = os.environ.get("SECRET_KEY", "dev-secret-key-change-in-production")
@@ -56,7 +64,7 @@ def landing():
 @app.route("/register", methods=["GET", "POST"])
 def register():
     if session.get("user_id"):
-        return redirect(url_for("landing"))
+        return redirect(url_for("profile"))
 
     if request.method == "GET":
         return render_template("register.html")
@@ -90,7 +98,7 @@ def register():
 @app.route("/login", methods=["GET", "POST"])
 def login():
     if session.get("user_id"):
-        return redirect(url_for("landing"))
+        return redirect(url_for("profile"))
 
     if request.method == "GET":
         return render_template("login.html")
@@ -121,7 +129,7 @@ def login():
 
     session["user_id"] = user["id"]
     session["user_name"] = user["name"]
-    return redirect(url_for("landing"))
+    return redirect(url_for("profile"))
 
 
 @app.route("/terms")
@@ -146,7 +154,50 @@ def logout():
 
 @app.route("/profile")
 def profile():
-    return "Profile page — coming in Step 4"
+    user_id = session.get("user_id")
+    if not user_id:
+        return redirect(url_for("login"))
+
+    user = get_user_by_id(user_id)
+    if not user:
+        session.clear()
+        return redirect(url_for("login"))
+
+    summary = get_user_expense_summary(user_id)
+    expense_count = summary["expense_count"] if summary else 0
+    total_spent = summary["total_spent"] if summary else 0.0
+
+    name_parts = (user["name"] or "").split()
+    initials = "".join(part[0].upper() for part in name_parts[:2]) or "U"
+    member_since = (user["created_at"] or "")[:10] or "—"
+
+    recent_transactions = [
+        {"date": "2026-12-21", "description": "Grocery store essentials", "category": "Food", "badge_class": "cat-badge--food", "amount": 32.40},
+        {"date": "2026-12-18", "description": "Gift wrapping supplies", "category": "Other", "badge_class": "cat-badge--other", "amount": 15.00},
+        {"date": "2026-12-15", "description": "Running socks and water bottle", "category": "Shopping", "badge_class": "cat-badge--shopping", "amount": 64.25},
+        {"date": "2026-12-12", "description": "Movie ticket", "category": "Entertainment", "badge_class": "cat-badge--entertainment", "amount": 18.99},
+        {"date": "2026-12-06", "description": "Monthly internet bill", "category": "Bills", "badge_class": "cat-badge--bills", "amount": 95.00},
+    ]
+
+    category_breakdown = [
+        {"name": "Bills", "amount": 95.00, "percent": 31, "bar_class": "cat-fill--bills"},
+        {"name": "Shopping", "amount": 64.25, "percent": 21, "bar_class": "cat-fill--shopping"},
+        {"name": "Food", "amount": 44.90, "percent": 14, "bar_class": "cat-fill--food"},
+        {"name": "Health", "amount": 45.00, "percent": 14, "bar_class": "cat-fill--health"},
+        {"name": "Transport", "amount": 28.00, "percent": 9, "bar_class": "cat-fill--transport"},
+    ]
+
+    return render_template(
+        "profile.html",
+        user=user,
+        initials=initials,
+        member_since=member_since,
+        expense_count=expense_count,
+        total_spent=total_spent,
+        top_category="Bills",
+        recent_transactions=recent_transactions,
+        category_breakdown=category_breakdown,
+    )
 
 
 @app.route("/expenses/add")
