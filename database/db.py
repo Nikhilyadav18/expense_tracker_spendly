@@ -116,3 +116,15 @@ def create_user(name: str, email: str, password_hash: str) -> int:
             return cursor.lastrowid
     finally:
         conn.close()
+
+
+def get_user_by_email(email: str):
+    """Return the user row matching email, or None if not found."""
+    conn = get_db()
+    try:
+        return conn.execute(
+            "SELECT id, name, email, password_hash FROM users WHERE email = ?",
+            (email,),
+        ).fetchone()
+    finally:
+        conn.close()
