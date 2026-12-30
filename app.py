@@ -1,11 +1,45 @@
-from flask import Flask, render_template
-from database.db import get_db, init_db, seed_db
+import re
+import sqlite3
+from flask import Flask, redirect, render_template, request, url_for
+from werkzeug.security import generate_password_hash
+from database.db import create_user, get_db, init_db, seed_db
 
 app = Flask(__name__)
 
 with app.app_context():
     init_db()
     seed_db()
+
+EMAIL_REGEX = re.compile(r"[^@\s]+@[^@\s]+\.[^@\s]+")
+
+
+def _validate_registration(
+    name: str, email: str, password: str, confirm_password: str
+) -> str | None:
+    """Validate cleaned registration fields in spec order; return first error or None."""
+    if not name:
+        return "Please enter your name."
+    if not (2 <= len(name) <= 100):
+        return "Name must be 2 to 100 characters."
+    if not name.isprintable():
+        return "Name contains invalid characters."
+    if not email:
+        return "Please enter your email."
+    if len(email) > 254:
+        return "Email is too long."
+    if not EMAIL_REGEX.fullmatch(email):
+        return "Please enter a valid email."
+    if not password:
+        return "Please enter a password."
+    if not (8 <= len(password) <= 128):
+        return "Password must be 8 to 128 characters."
+    if password.strip() == "":
+        return "Password cannot be only spaces."
+    if not confirm_password:
+        return "Please confirm your password."
+    if password != confirm_password:
+        return "Passwords do not match."
+    return None
 
 
 # ------------------------------------------------------------------ #
@@ -17,9 +51,35 @@ def landing():
     return render_template("landing.html")
 
 
-@app.route("/register")
+@app.route("/register", methods=["GET", "POST"])
 def register():
-    return render_template("register.html")
+    if request.method == "GET":
+        return render_template("register.html")
+
+    name = request.form.get("name", "").strip()
+    email = request.form.get("email", "").strip().lower()
+    password = request.form.get("password", "")
+    confirm_password = request.form.get("confirm_password", "")
+
+    error = _validate_registration(name, email, password, confirm_password)
+    if error:
+        return render_template("register.html", error=error, name=name, email=email), 400
+
+    password_hash = generate_password_hash(password)
+    try:
+        create_user(name, email, password_hash)
+    except sqlite3.IntegrityError:
+        return (
+            render_template(
+                "register.html",
+                error="An account with this email already exists.",
+                name=name,
+                email=email,
+            ),
+            400,
+        )
+
+    return redirect(url_for("login"))
 
 
 @app.route("/login")
