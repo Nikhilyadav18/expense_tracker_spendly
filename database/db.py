@@ -99,3 +99,20 @@ def seed_db():
             )
     finally:
         conn.close()
+
+
+def create_user(name: str, email: str, password_hash: str) -> int:
+    """Insert a new user record and return its primary key ID.
+
+    Raises sqlite3.IntegrityError if the email already exists.
+    """
+    conn = get_db()
+    try:
+        with conn:
+            cursor = conn.execute(
+                "INSERT INTO users (name, email, password_hash) VALUES (?, ?, ?)",
+                (name, email, password_hash),
+            )
+            return cursor.lastrowid
+    finally:
+        conn.close()
