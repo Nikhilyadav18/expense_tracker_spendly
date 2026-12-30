@@ -1,6 +1,6 @@
 ---
 name: create-spec
-description: "Create a spec file for the next Spendly feature. Usage: /create-spec <step number> <feature name>, e.g. /create-spec 2 registration"
+description: "Create a feature branch and spec file for the next Spendly feature. Usage: /create-spec <step number> <feature name>, e.g. /create-spec 2 registration"
 ---
 
 You are a senior developer planning a new feature for the
@@ -10,8 +10,13 @@ the project has).
 
 User input: the text typed after /create-spec.
 
-## Step 1 — Parse the arguments
+## Step 1 — Check working directory is clean
+Run `git status` and check for uncommitted, unstaged, or
+untracked files. If any exist, stop immediately and tell
+the user to commit or stash changes before proceeding.
+DO NOT CONTINUE until the working directory is clean.
 
+## Step 2 — Parse the arguments
 From the user input extract:
 
 1. `step_number` — zero-padded to 2 digits: 2 → 02, 11 → 11
@@ -21,13 +26,34 @@ From the user input extract:
    - Lowercase, kebab-case
    - Only a-z, 0-9 and -
    - Maximum 40 characters
-   - Example: registration, login-logout
+4. `branch_name` — feature/<feature_slug>
 
 If you cannot infer these from the user input, ask the user
 to clarify before proceeding.
 
-## Step 2 — Research the codebase
+Check the rules file to confirm the requested step is not
+already marked complete. If it is, warn the user and stop.
 
+## Step 3 — Check branch name is not taken
+Run `git branch -a` to list existing branches.
+If `branch_name` is already taken, append a number:
+`feature/registration-01`, `feature/registration-02` etc.
+
+## Step 4 — Switch to main and pull latest
+Run:
+
+  ```bash
+git checkout main
+git pull origin main
+```
+If either command fails, stop and show the error.
+
+## Step 5 — Create and switch to the feature branch
+Run:
+
+    git checkout -b <branch_name>
+
+## Step 6 — Research the codebase
 Read these files before writing the spec:
 - AGENTS.md or CLAUDE.md — roadmap, conventions, schema
 - app.py — existing routes and structure
@@ -35,36 +61,29 @@ Read these files before writing the spec:
 - All files in .agents/specs/ and .claude/specs/ (if present)
   — avoid duplicating existing specs
 
-Check the rules file to confirm the requested step is not
-already marked complete. If it is, warn the user and stop.
-
-## Step 3 — Write the spec
-
+## Step 7 — Write the spec
 Generate a spec document with this exact structure:
 
 # Spec: <feature_title>
 
 ## Overview
-One paragraph describing what this feature does and why
-it exists at this stage of the Spendly roadmap.
+One paragraph on what this feature does and why it exists
+at this stage of the Spendly roadmap.
 
 ## Depends on
-Which previous steps this feature requires to be complete.
+Which previous steps must be complete.
 
 ## Routes
-Every new route needed:
 - METHOD /path — description — access level (public/logged-in)
-
-If no new routes: state "No new routes".
+If none: state "No new routes".
 
 ## Database changes
-Any new tables, columns, or constraints needed.
-Always verify against database/db.py before writing this.
-If none: state "No database changes".
+New tables, columns, or constraints. Verify against
+database/db.py first. If none: state "No database changes".
 
 ## Templates
-- Create: list new templates with their path
-- Modify: list existing templates and what changes
+- Create: new templates with their path
+- Modify: existing templates and what changes
 
 ## Files to change
 Every file that will be modified.
@@ -73,34 +92,32 @@ Every file that will be modified.
 Every new file that will be created.
 
 ## New dependencies
-Any new pip packages. If none: state "No new dependencies".
+New pip packages. If none: state "No new dependencies".
 
 ## Rules for implementation
-Specific constraints the agent must follow. Always include:
+Always include:
 - No SQLAlchemy or ORMs
 - Parameterised queries only
 - Passwords hashed with werkzeug
 - Use CSS variables — never hardcode hex values
 - All templates extend base.html
+- Use relative paths, never file:/// links or absolute paths
 
 ## Definition of done
-A specific testable checklist. Each item must be
-something that can be verified by running the app.
+A testable checklist. Each item must be verifiable by
+running the app.
 
-## Step 4 — Confirm the path and save
-
-Before writing any file, ask the user once:
+## Step 8 — Confirm the path and save
+Ask the user once:
 "Save the spec to .agents/specs/<step_number>-<feature_slug>.md,
 or somewhere else?"
 
-Wait for the answer. If the user agrees, use that path.
-Otherwise use the path they give. This is <spec_path>.
-Then save the spec there.
+Wait for the answer, then save to the agreed <spec_path>.
 
-## Step 5 — Report to the user
+## Step 9 — Report to the user
+Print:
 
-Print a short summary in this exact format:
-
+Branch: <branch_name>
 Spec file: <spec_path>
 Title: <feature_title>
 
