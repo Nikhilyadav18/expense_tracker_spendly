@@ -1,7 +1,9 @@
+import calendar
+import datetime
 import os
 import re
 import sqlite3
-from flask import Flask, redirect, render_template, request, session, url_for
+from flask import Flask, flash, redirect, render_template, request, session, url_for
 from werkzeug.security import check_password_hash, generate_password_hash
 from database.db import (
     create_user,
@@ -152,12 +154,72 @@ def logout():
     return redirect(url_for("landing"))
 
 
+def _parse_iso_date(value: str | None) -> str | None:
+    """Validate YYYY-MM-DD date string; return normalized string or None."""
+    if not value:
+        return None
+    cleaned = value.strip()
+    try:
+        return datetime.datetime.strptime(cleaned, "%Y-%m-%d").strftime("%Y-%m-%d")
+    except ValueError:
+        return None
+
+
+def _subtract_months(ref_date: datetime.date, months: int) -> datetime.date:
+    """Return ref_date shifted back by `months` calendar months."""
+    total_months = ref_date.year * 12 + (ref_date.month - 1) - months
+    year, month_zero = divmod(total_months, 12)
+    month = month_zero + 1
+    day = min(ref_date.day, calendar.monthrange(year, month)[1])
+    return datetime.date(year, month, day)
+
+
+def _compute_date_presets() -> dict[str, dict[str, str]]:
+    """Compute preset date ranges relative to today."""
+    today = datetime.date.today()
+    today_str = today.strftime("%Y-%m-%d")
+    return {
+        "this_month": {
+            "date_from": today.replace(day=1).strftime("%Y-%m-%d"),
+            "date_to": today_str,
+        },
+        "last_3_months": {
+            "date_from": _subtract_months(today, 3).strftime("%Y-%m-%d"),
+            "date_to": today_str,
+        },
+        "last_6_months": {
+            "date_from": _subtract_months(today, 6).strftime("%Y-%m-%d"),
+            "date_to": today_str,
+        },
+    }
+
+
+def _resolve_profile_date_filter(args) -> tuple[str | None, str | None]:
+    """Parse date_from/date_to query params; fall back to None on missing/invalid."""
+    date_from = _parse_iso_date(args.get("date_from"))
+    date_to = _parse_iso_date(args.get("date_to"))
+
+    if not date_from or not date_to:
+        return None, None
+
+    if date_from > date_to:
+        flash("Start date must be before end date.")
+        return None, None
+
+    return date_from, date_to
+
+
 # ------------------------------------------------------------------ #
 # Profile Section 1: Transaction History (Subagent 1)                 #
 # ------------------------------------------------------------------ #
 
 
-def _get_profile_transactions(user_id: int, limit: int = 10) -> list[dict]:
+def _get_profile_transactions(
+    user_id: int,
+    limit: int = 10,
+    date_from: str | None = None,
+    date_to: str | None = None,
+) -> list[dict]:
     """Return recent transactions formatted for the profile view and API."""
     from database.queries import get_recent_transactions
 
@@ -166,7 +228,9 @@ def _get_profile_transactions(user_id: int, limit: int = 10) -> list[dict]:
             **tx,
             "badge_class": f"cat-badge--{(tx['category'] or 'other').lower()}",
         }
-        for tx in get_recent_transactions(user_id, limit=limit)
+        for tx in get_recent_transactions(
+            user_id, limit=limit, date_from=date_from, date_to=date_to
+        )
     ]
 
 
@@ -183,7 +247,11 @@ def profile_transactions():
 # ------------------------------------------------------------------ #
 
 
-def _get_profile_summary(user_id: int) -> dict | None:
+def _get_profile_summary(
+    user_id: int,
+    date_from: str | None = None,
+    date_to: str | None = None,
+) -> dict | None:
     """Build profile summary context for a user from database.queries."""
     from database.queries import get_summary_stats, get_user_by_id as _get_query_user_by_id
 
@@ -191,7 +259,7 @@ def _get_profile_summary(user_id: int) -> dict | None:
     if user is None:
         return None
 
-    stats = get_summary_stats(user_id)
+    stats = get_summary_stats(user_id, date_from=date_from, date_to=date_to)
     initials = "".join(part[0].upper() for part in (user["name"] or "").split()[:2]) or "U"
 
     return {
@@ -221,7 +289,11 @@ def profile_summary():
 # ------------------------------------------------------------------ #
 
 
-def _get_profile_categories(user_id: int) -> list[dict]:
+def _get_profile_categories(
+    user_id: int,
+    date_from: str | None = None,
+    date_to: str | None = None,
+) -> list[dict]:
     """Return category breakdown formatted for the profile view and API."""
     from database.queries import get_category_breakdown
 
@@ -233,7 +305,9 @@ def _get_profile_categories(user_id: int) -> list[dict]:
             "percent": item["pct"],
             "bar_class": f"cat-fill--{item['name'].lower()}",
         }
-        for item in get_category_breakdown(user_id)
+        for item in get_category_breakdown(
+            user_id, date_from=date_from, date_to=date_to
+        )
     ]
 
 
@@ -251,13 +325,28 @@ def profile():
     if not user_id:
         return redirect(url_for("login"))
 
-    summary = _get_profile_summary(user_id)
+    date_from, date_to = _resolve_profile_date_filter(request.args)
+    presets = _compute_date_presets()
+
+    active_preset = "all_time"
+    if date_from and date_to:
+        active_preset = "custom"
+        for key, bounds in presets.items():
+            if date_from == bounds["date_from"] and date_to == bounds["date_to"]:
+                active_preset = key
+                break
+
+    summary = _get_profile_summary(user_id, date_from=date_from, date_to=date_to)
     if not summary:
         session.clear()
         return redirect(url_for("login"))
 
-    recent_transactions = _get_profile_transactions(user_id)
-    category_breakdown = _get_profile_categories(user_id)
+    recent_transactions = _get_profile_transactions(
+        user_id, date_from=date_from, date_to=date_to
+    )
+    category_breakdown = _get_profile_categories(
+        user_id, date_from=date_from, date_to=date_to
+    )
 
     return render_template(
         "profile.html",
@@ -269,6 +358,10 @@ def profile():
         top_category=summary["top_category"],
         recent_transactions=recent_transactions,
         category_breakdown=category_breakdown,
+        date_from=date_from,
+        date_to=date_to,
+        presets=presets,
+        active_preset=active_preset,
     )
 
 
