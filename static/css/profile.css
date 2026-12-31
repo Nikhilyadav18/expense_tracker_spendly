@@ -103,6 +103,100 @@
 }
 
 /* ------------------------------------------------------------------ */
+/* Date Filter Bar                                                     */
+/* ------------------------------------------------------------------ */
+
+.profile-filter-bar {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    margin-bottom: 24px;
+}
+
+.profile-filter-error {
+    padding: 10px 14px;
+    background: var(--danger-light);
+    color: var(--danger);
+    border: 1px solid var(--danger);
+    border-radius: var(--radius-sm);
+    font-size: 0.9rem;
+    font-weight: 500;
+}
+
+.profile-filter-presets {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.filter-preset-btn {
+    display: inline-flex;
+    align-items: center;
+    padding: 7px 14px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--paper);
+    color: var(--ink-soft);
+    font-size: 0.85rem;
+    font-weight: 500;
+    transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+}
+
+.filter-preset-btn:hover {
+    border-color: var(--ink-muted);
+    color: var(--ink);
+}
+
+.filter-preset-btn.is-active {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--paper);
+}
+
+.profile-filter-form {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 14px;
+}
+
+.profile-filter-field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 170px;
+}
+
+.profile-filter-label {
+    font-size: 0.78rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--ink-muted);
+}
+
+.profile-filter-input {
+    font-family: var(--font-body);
+    font-size: 0.92rem;
+    color: var(--ink);
+    background: var(--paper);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 8px 12px;
+    min-height: 40px;
+}
+
+.profile-filter-input:focus-visible,
+.filter-preset-btn:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}
+
+.profile-filter-form .btn-primary.is-active {
+    box-shadow: 0 0 0 2px var(--accent-light);
+}
+
+/* ------------------------------------------------------------------ */
 /* Summary Grid                                                        */
 /* ------------------------------------------------------------------ */
 
@@ -378,6 +472,15 @@
 
     .profile-summary-grid {
         grid-template-columns: minmax(0, 1fr);
+    }
+
+    .profile-filter-form {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .profile-filter-field {
+        min-width: 0;
     }
 
     .profile-actions {

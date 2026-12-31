@@ -23,8 +23,8 @@ description: |
   </example>
 tools:
   - view_file
-  - grep_search
-  - find_files
+  - search_directory
+  - find_file
   - run_command
 model: inherit
 subagent: true

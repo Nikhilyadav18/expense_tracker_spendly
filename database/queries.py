@@ -5,13 +5,29 @@ from database.db import get_db
 # --- Query Section 1: Transaction History (Subagent 1) --- #
 
 
-def get_recent_transactions(user_id: int, limit: int = 10) -> list[dict]:
+def _build_date_clause(
+    date_from: str | None = None,
+    date_to: str | None = None,
+) -> tuple[str, tuple]:
+    """Return SQL AND-clause and bindings when both date bounds are provided."""
+    if date_from and date_to:
+        return " AND date BETWEEN ? AND ?", (date_from, date_to)
+    return "", ()
+
+
+def get_recent_transactions(
+    user_id: int,
+    limit: int = 10,
+    date_from: str | None = None,
+    date_to: str | None = None,
+) -> list[dict]:
     """Return the most recent expense transactions for a user."""
+    date_sql, date_params = _build_date_clause(date_from, date_to)
     conn = get_db()
     try:
         rows = conn.execute(
-            "SELECT date, description, category, amount FROM expenses WHERE user_id = ? ORDER BY date DESC, id DESC LIMIT ?",
-            (user_id, limit),
+            f"SELECT date, description, category, amount FROM expenses WHERE user_id = ?{date_sql} ORDER BY date DESC, id DESC LIMIT ?",
+            (user_id, *date_params, limit),
         ).fetchall()
         return [
             {
@@ -60,18 +76,23 @@ def get_user_by_id(user_id: int) -> dict | None:
         conn.close()
 
 
-def get_summary_stats(user_id: int) -> dict:
+def get_summary_stats(
+    user_id: int,
+    date_from: str | None = None,
+    date_to: str | None = None,
+) -> dict:
     """Return total_spent, transaction_count, and top_category for a user."""
+    date_sql, date_params = _build_date_clause(date_from, date_to)
     conn = get_db()
     try:
         summary_row = conn.execute(
-            """
+            f"""
             SELECT COUNT(*) AS transaction_count,
                    COALESCE(SUM(amount), 0.0) AS total_spent
             FROM expenses
-            WHERE user_id = ?
+            WHERE user_id = ?{date_sql}
             """,
-            (user_id,),
+            (user_id, *date_params),
         ).fetchone()
 
         transaction_count = int(summary_row["transaction_count"] or 0)
@@ -79,15 +100,15 @@ def get_summary_stats(user_id: int) -> dict:
             return {"total_spent": 0, "transaction_count": 0, "top_category": "—"}
 
         top_row = conn.execute(
-            """
+            f"""
             SELECT category
             FROM expenses
-            WHERE user_id = ?
+            WHERE user_id = ?{date_sql}
             GROUP BY category
             ORDER BY SUM(amount) DESC, COUNT(*) DESC, category ASC
             LIMIT 1
             """,
-            (user_id,),
+            (user_id, *date_params),
         ).fetchone()
 
         return {
@@ -102,19 +123,24 @@ def get_summary_stats(user_id: int) -> dict:
 # --- Query Section 3: Category Breakdown (Subagent 3) --- #
 
 
-def get_category_breakdown(user_id: int) -> list[dict]:
+def get_category_breakdown(
+    user_id: int,
+    date_from: str | None = None,
+    date_to: str | None = None,
+) -> list[dict]:
     """Return per-category spending totals and integer percentages summing to 100."""
+    date_sql, date_params = _build_date_clause(date_from, date_to)
     conn = get_db()
     try:
         rows = conn.execute(
-            """
+            f"""
             SELECT category AS name, SUM(amount) AS amount
             FROM expenses
-            WHERE user_id = ?
+            WHERE user_id = ?{date_sql}
             GROUP BY category
             ORDER BY amount DESC, category ASC
             """,
-            (user_id,),
+            (user_id, *date_params),
         ).fetchall()
 
         if not rows:

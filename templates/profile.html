@@ -23,6 +23,62 @@
         </div>
     </div>
 
+    <div class="profile-card profile-filter-bar" aria-label="Filter expenses by date">
+        {% with messages = get_flashed_messages() %}
+            {% if messages %}
+                {% for msg in messages %}
+                <p class="profile-filter-error" role="alert">{{ msg }}</p>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        <div class="profile-filter-presets">
+            <a
+                href="{{ url_for('profile', date_from=presets.this_month.date_from, date_to=presets.this_month.date_to) }}"
+                class="filter-preset-btn {% if active_preset == 'this_month' %}is-active{% endif %}"
+            >This Month</a>
+            <a
+                href="{{ url_for('profile', date_from=presets.last_3_months.date_from, date_to=presets.last_3_months.date_to) }}"
+                class="filter-preset-btn {% if active_preset == 'last_3_months' %}is-active{% endif %}"
+            >Last 3 Months</a>
+            <a
+                href="{{ url_for('profile', date_from=presets.last_6_months.date_from, date_to=presets.last_6_months.date_to) }}"
+                class="filter-preset-btn {% if active_preset == 'last_6_months' %}is-active{% endif %}"
+            >Last 6 Months</a>
+            <a
+                href="{{ url_for('profile') }}"
+                class="filter-preset-btn {% if active_preset == 'all_time' %}is-active{% endif %}"
+            >All Time</a>
+        </div>
+
+        <form method="get" action="{{ url_for('profile') }}" class="profile-filter-form">
+            <div class="profile-filter-field">
+                <label for="date_from" class="profile-filter-label">From</label>
+                <input
+                    type="date"
+                    id="date_from"
+                    name="date_from"
+                    value="{{ date_from or '' }}"
+                    class="profile-filter-input"
+                >
+            </div>
+            <div class="profile-filter-field">
+                <label for="date_to" class="profile-filter-label">To</label>
+                <input
+                    type="date"
+                    id="date_to"
+                    name="date_to"
+                    value="{{ date_to or '' }}"
+                    class="profile-filter-input"
+                >
+            </div>
+            <button
+                type="submit"
+                class="btn-primary {% if active_preset == 'custom' %}is-active{% endif %}"
+            >Apply</button>
+        </form>
+    </div>
+
     <div class="profile-summary-grid" aria-label="Expense summary">
         <div class="profile-card profile-stat-card">
             <span class="profile-stat-label">Expenses logged</span>
