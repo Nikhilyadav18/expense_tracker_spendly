@@ -235,6 +235,14 @@
 .cat-fill--food { background: var(--ink-soft); }
 .cat-fill--health { background: var(--danger); }
 .cat-fill--transport { background: var(--ink-muted); }
+.cat-fill--entertainment { background: var(--accent-2); }
+.cat-fill--other { background: var(--ink-faint); }
+
+.profile-empty-state {
+    color: var(--ink-muted);
+    font-size: 0.92rem;
+    line-height: 1.5;
+}
 
 /* ------------------------------------------------------------------ */
 /* Transaction Table                                                   */
