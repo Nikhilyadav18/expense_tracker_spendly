@@ -152,49 +152,121 @@ def logout():
     return redirect(url_for("landing"))
 
 
+# ------------------------------------------------------------------ #
+# Profile Section 1: Transaction History (Subagent 1)                 #
+# ------------------------------------------------------------------ #
+
+
+def _get_profile_transactions(user_id: int, limit: int = 10) -> list[dict]:
+    """Return recent transactions formatted for the profile view and API."""
+    from database.queries import get_recent_transactions
+
+    return [
+        {
+            **tx,
+            "badge_class": f"cat-badge--{(tx['category'] or 'other').lower()}",
+        }
+        for tx in get_recent_transactions(user_id, limit=limit)
+    ]
+
+
+@app.route("/profile/transactions")
+def profile_transactions():
+    user_id = session.get("user_id")
+    if not user_id:
+        return redirect(url_for("login"))
+    return {"transactions": _get_profile_transactions(user_id)}
+
+
+# ------------------------------------------------------------------ #
+# Profile Section 2: Summary Stats (Subagent 2)                       #
+# ------------------------------------------------------------------ #
+
+
+def _get_profile_summary(user_id: int) -> dict | None:
+    """Build profile summary context for a user from database.queries."""
+    from database.queries import get_summary_stats, get_user_by_id as _get_query_user_by_id
+
+    user = _get_query_user_by_id(user_id)
+    if user is None:
+        return None
+
+    stats = get_summary_stats(user_id)
+    initials = "".join(part[0].upper() for part in (user["name"] or "").split()[:2]) or "U"
+
+    return {
+        "user": user,
+        "initials": initials,
+        "member_since": user["member_since"],
+        "expense_count": stats["transaction_count"],
+        "total_spent": stats["total_spent"],
+        "top_category": stats["top_category"],
+    }
+
+
+@app.route("/profile/summary")
+def profile_summary():
+    from flask import jsonify
+    from database.queries import get_summary_stats
+
+    user_id = session.get("user_id")
+    if not user_id:
+        return redirect(url_for("login"))
+
+    return jsonify(get_summary_stats(user_id))
+
+
+# ------------------------------------------------------------------ #
+# Profile Section 3: Category Breakdown (Subagent 3)                  #
+# ------------------------------------------------------------------ #
+
+
+def _get_profile_categories(user_id: int) -> list[dict]:
+    """Return category breakdown formatted for the profile view and API."""
+    from database.queries import get_category_breakdown
+
+    return [
+        {
+            "name": item["name"],
+            "amount": item["amount"],
+            "pct": item["pct"],
+            "percent": item["pct"],
+            "bar_class": f"cat-fill--{item['name'].lower()}",
+        }
+        for item in get_category_breakdown(user_id)
+    ]
+
+
+@app.route("/profile/categories")
+def profile_categories():
+    user_id = session.get("user_id")
+    if not user_id:
+        return redirect(url_for("login"))
+    return {"categories": _get_profile_categories(user_id)}
+
+
 @app.route("/profile")
 def profile():
     user_id = session.get("user_id")
     if not user_id:
         return redirect(url_for("login"))
 
-    user = get_user_by_id(user_id)
-    if not user:
+    summary = _get_profile_summary(user_id)
+    if not summary:
         session.clear()
         return redirect(url_for("login"))
 
-    summary = get_user_expense_summary(user_id)
-    expense_count = summary["expense_count"] if summary else 0
-    total_spent = summary["total_spent"] if summary else 0.0
-
-    name_parts = (user["name"] or "").split()
-    initials = "".join(part[0].upper() for part in name_parts[:2]) or "U"
-    member_since = (user["created_at"] or "")[:10] or "—"
-
-    recent_transactions = [
-        {"date": "2026-12-21", "description": "Grocery store essentials", "category": "Food", "badge_class": "cat-badge--food", "amount": 32.40},
-        {"date": "2026-12-18", "description": "Gift wrapping supplies", "category": "Other", "badge_class": "cat-badge--other", "amount": 15.00},
-        {"date": "2026-12-15", "description": "Running socks and water bottle", "category": "Shopping", "badge_class": "cat-badge--shopping", "amount": 64.25},
-        {"date": "2026-12-12", "description": "Movie ticket", "category": "Entertainment", "badge_class": "cat-badge--entertainment", "amount": 18.99},
-        {"date": "2026-12-06", "description": "Monthly internet bill", "category": "Bills", "badge_class": "cat-badge--bills", "amount": 95.00},
-    ]
-
-    category_breakdown = [
-        {"name": "Bills", "amount": 95.00, "percent": 31, "bar_class": "cat-fill--bills"},
-        {"name": "Shopping", "amount": 64.25, "percent": 21, "bar_class": "cat-fill--shopping"},
-        {"name": "Food", "amount": 44.90, "percent": 14, "bar_class": "cat-fill--food"},
-        {"name": "Health", "amount": 45.00, "percent": 14, "bar_class": "cat-fill--health"},
-        {"name": "Transport", "amount": 28.00, "percent": 9, "bar_class": "cat-fill--transport"},
-    ]
+    recent_transactions = _get_profile_transactions(user_id)
+    category_breakdown = _get_profile_categories(user_id)
 
     return render_template(
         "profile.html",
-        user=user,
-        initials=initials,
-        member_since=member_since,
-        expense_count=expense_count,
-        total_spent=total_spent,
-        top_category="Bills",
+        user=summary["user"],
+        initials=summary["initials"],
+        member_since=summary["member_since"],
+        expense_count=summary["expense_count"],
+        total_spent=summary["total_spent"],
+        top_category=summary["top_category"],
         recent_transactions=recent_transactions,
         category_breakdown=category_breakdown,
     )

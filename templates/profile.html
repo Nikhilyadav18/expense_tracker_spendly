@@ -47,7 +47,11 @@
         <div class="profile-card profile-stat-card">
             <span class="profile-stat-label">Top category</span>
             <span class="profile-stat-value">{{ top_category }}</span>
-            <span class="profile-stat-hint">Sample preview</span>
+            {% if expense_count == 0 %}
+            <span class="profile-stat-hint">No spending categories yet.</span>
+            {% else %}
+            <span class="profile-stat-hint">Highest spending category</span>
+            {% endif %}
         </div>
     </div>
 
@@ -55,8 +59,8 @@
         <div class="profile-card profile-section-card" aria-label="Category breakdown">
         <div class="profile-section-header">
             <h2 class="profile-section-title">Category Breakdown</h2>
-            <span class="sample-tag">Sample data</span>
         </div>
+        {% if category_breakdown %}
         <div class="category-list">
             {% for cat in category_breakdown %}
             <div class="category-row">
@@ -70,13 +74,16 @@
             </div>
             {% endfor %}
         </div>
+        {% else %}
+        <p class="profile-empty-state">No expenses logged yet. Your category breakdown will appear here once you add an expense.</p>
+        {% endif %}
     </div>
 
     <div class="profile-card profile-section-card" aria-label="Recent transactions">
         <div class="profile-section-header">
             <h2 class="profile-section-title">Recent Transactions</h2>
-            <span class="sample-tag">Sample data</span>
         </div>
+        {% if recent_transactions %}
         <div class="table-wrap">
             <table class="tx-table">
                 <thead>
@@ -99,6 +106,9 @@
                 </tbody>
             </table>
         </div>
+        {% else %}
+        <p class="profile-empty-state">No recent transactions yet. Add your first expense to see it here.</p>
+        {% endif %}
     </div>
     </div>
 
