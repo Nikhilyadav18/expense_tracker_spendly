@@ -1,0 +1,201 @@
+/* ------------------------------------------------------------------ */
+/* Analytics Page — Coming Soon                                        */
+/* ------------------------------------------------------------------ */
+
+.analytics-page {
+    min-height: calc(100vh - 60px - 100px);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 48px 24px;
+    background-image: linear-gradient(
+        152.47deg,
+        rgb(238, 238, 238) 0%,
+        rgb(250, 250, 250) 46%,
+        rgb(247, 247, 247) 66%,
+        rgb(229, 229, 229) 100%
+    );
+}
+
+.analytics-card {
+    position: relative;
+    width: 100%;
+    max-width: 512px;
+    min-height: 476px;
+    padding: 40px 32px 39px;
+    background: var(--paper-card);
+    border-radius: 24px;
+    box-shadow:
+        0 5px 10px -4px rgba(33, 42, 39, 0.06),
+        0 18px 31px -9px rgba(37, 50, 47, 0.15);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    gap: 34px;
+}
+
+.analytics-corner-accent {
+    position: absolute;
+    width: 160px;
+    height: 160px;
+    pointer-events: none;
+    user-select: none;
+}
+
+.analytics-corner-accent--upper {
+    top: -80px;
+    right: -80px;
+}
+
+.analytics-corner-accent--lower {
+    bottom: -80px;
+    left: -80px;
+}
+
+.analytics-status-block {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 33px;
+}
+
+.analytics-clock-tile {
+    width: 96px;
+    height: 96px;
+    border-radius: 16px;
+    background-image: linear-gradient(
+        135deg,
+        rgb(56, 80, 74) 0%,
+        rgb(23, 51, 43) 100%
+    );
+    box-shadow:
+        0 2px 7px 0 rgba(23, 51, 43, 0.09),
+        0 10px 25px -3px rgba(23, 51, 43, 0.19);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.analytics-clock-icon {
+    display: block;
+    width: 42px;
+    height: 42px;
+}
+
+.analytics-announcement {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 20px;
+}
+
+.analytics-badge {
+    width: 144px;
+    height: 40px;
+    border-radius: 20px;
+    background-image: linear-gradient(
+        164.48deg,
+        rgb(52, 81, 74) 0%,
+        rgb(72, 98, 90) 100%
+    );
+    box-shadow: 0 3px 6px -1px rgba(35, 74, 63, 0.16);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.analytics-badge-label {
+    color: #f1fbf7;
+    font-family: var(--font-body);
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 16px;
+    letter-spacing: 1.45px;
+    text-transform: uppercase;
+    text-align: center;
+    white-space: nowrap;
+}
+
+.analytics-copy {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+    text-align: center;
+}
+
+.analytics-title {
+    color: #303b38;
+    font-family: var(--font-body);
+    font-size: 30px;
+    font-weight: 700;
+    line-height: 36px;
+    letter-spacing: -0.65px;
+    margin: 0;
+}
+
+.analytics-description {
+    max-width: 400px;
+    color: #5f6462;
+    font-family: var(--font-body);
+    font-size: 16px;
+    font-weight: 400;
+    line-height: 26px;
+    letter-spacing: -0.22px;
+    margin: 0;
+}
+
+.analytics-footer-note {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+}
+
+.analytics-progress-dots {
+    display: block;
+    width: 52px;
+    height: 12px;
+}
+
+.analytics-closing-note {
+    color: #717a77;
+    font-family: var(--font-body);
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 18px;
+    letter-spacing: 0.24px;
+    text-align: center;
+    margin: 0;
+}
+
+@media (max-width: 600px) {
+    .analytics-page {
+        padding: 32px 16px;
+    }
+
+    .analytics-card {
+        min-height: auto;
+        padding: 36px 24px 32px;
+        gap: 28px;
+    }
+
+    .analytics-title {
+        font-size: 26px;
+        line-height: 32px;
+    }
+
+    .analytics-description {
+        font-size: 15px;
+        line-height: 24px;
+    }
+}
