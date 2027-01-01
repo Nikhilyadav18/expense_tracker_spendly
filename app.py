@@ -1,11 +1,13 @@
 import calendar
 import datetime
+import math
 import os
 import re
 import sqlite3
 from flask import Flask, flash, redirect, render_template, request, session, url_for
 from werkzeug.security import check_password_hash, generate_password_hash
 from database.db import (
+    CATEGORIES,
     create_user,
     get_db,
     get_user_by_email,
@@ -14,6 +16,7 @@ from database.db import (
     init_db,
     seed_db,
 )
+from database.queries import insert_expense
 
 app = Flask(__name__)
 app.secret_key = os.environ.get("SECRET_KEY", "dev-secret-key-change-in-production")
@@ -365,9 +368,99 @@ def profile():
     )
 
 
-@app.route("/expenses/add")
+@app.route("/analytics")
+def analytics():
+    user_id = session.get("user_id")
+    if not user_id:
+        return redirect(url_for("login"))
+    return render_template("analytics.html")
+
+
+def _validate_expense_form(
+    amount_raw: str,
+    category: str,
+    date_raw: str,
+    description_raw: str,
+) -> tuple[dict | None, str | None]:
+    """Validate add-expense form inputs; return (cleaned_data, None) or (None, error)."""
+    amount_str = amount_raw.strip()
+    if not amount_str:
+        return None, "Please enter an amount."
+    try:
+        amount = float(amount_str)
+    except ValueError:
+        return None, "Please enter a valid number for amount."
+    if not math.isfinite(amount):
+        return None, "Please enter a valid number for amount."
+    rounded_amount = round(amount, 2)
+    if rounded_amount <= 0:
+        return None, "Amount must be greater than ₹0."
+
+    if category not in CATEGORIES:
+        return None, "Please select a valid category."
+
+    parsed_date = _parse_iso_date(date_raw)
+    if not parsed_date:
+        return None, "Please enter a valid date (YYYY-MM-DD)."
+
+    cleaned_desc = description_raw.strip()
+    if len(cleaned_desc) > 200:
+        return None, "Description must be 200 characters or fewer."
+    description = cleaned_desc or None
+
+    return {
+        "amount": rounded_amount,
+        "category": category,
+        "date": parsed_date,
+        "description": description,
+    }, None
+
+
+@app.route("/expenses/add", methods=["GET", "POST"])
 def add_expense():
-    return "Add expense — coming in Step 7"
+    user_id = session.get("user_id")
+    if not user_id:
+        return redirect(url_for("login"))
+
+    if request.method == "GET":
+        return render_template(
+            "add_expense.html",
+            categories=CATEGORIES,
+            date=datetime.date.today().isoformat(),
+            amount="",
+            category="",
+            description="",
+            error=None,
+        )
+
+    amount_raw = request.form.get("amount", "")
+    category = request.form.get("category", "").strip()
+    date_raw = request.form.get("date", "")
+    description_raw = request.form.get("description", "")
+
+    cleaned, error = _validate_expense_form(
+        amount_raw, category, date_raw, description_raw
+    )
+    if error:
+        return render_template(
+            "add_expense.html",
+            categories=CATEGORIES,
+            amount=amount_raw,
+            category=category,
+            date=date_raw,
+            description=description_raw,
+            error=error,
+        )
+
+    insert_expense(
+        user_id=user_id,
+        amount=cleaned["amount"],
+        category=cleaned["category"],
+        date=cleaned["date"],
+        description=cleaned["description"],
+    )
+    flash(f"Added ₹{cleaned['amount']:.2f} ({cleaned['category']}) expense.", "success")
+    return redirect(url_for("profile"))
 
 
 @app.route("/expenses/<int:id>/edit")

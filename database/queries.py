@@ -162,3 +162,26 @@ def get_category_breakdown(
         return result
     finally:
         conn.close()
+
+
+def insert_expense(
+    user_id: int,
+    amount: float,
+    category: str,
+    date: str,
+    description: str | None = None,
+) -> int:
+    """Insert a new expense row for user_id and return its primary key ID."""
+    conn = get_db()
+    try:
+        with conn:
+            cursor = conn.execute(
+                """
+                INSERT INTO expenses (user_id, amount, category, date, description)
+                VALUES (?, ?, ?, ?, ?)
+                """,
+                (user_id, amount, category, date, description),
+            )
+            return cursor.lastrowid
+    finally:
+        conn.close()

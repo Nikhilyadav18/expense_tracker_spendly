@@ -24,10 +24,12 @@
     </div>
 
     <div class="profile-card profile-filter-bar" aria-label="Filter expenses by date">
-        {% with messages = get_flashed_messages() %}
+        {% with messages = get_flashed_messages(with_categories=True) %}
             {% if messages %}
-                {% for msg in messages %}
+                {% for category, msg in messages %}
+                {% if category != "success" %}
                 <p class="profile-filter-error" role="alert">{{ msg }}</p>
+                {% endif %}
                 {% endfor %}
             {% endif %}
         {% endwith %}
@@ -169,7 +171,7 @@
     </div>
 
     <div class="profile-actions">
-        <a href="{{ url_for('add_expense') }}" class="btn-primary">Add expense</a>
+        <a href="{{ url_for('add_expense') }}" class="btn-primary">Add Expense</a>
         <a href="{{ url_for('landing') }}" class="btn-ghost">Back to home</a>
         <a href="{{ url_for('logout') }}" class="btn-ghost profile-signout">Sign out</a>
     </div>

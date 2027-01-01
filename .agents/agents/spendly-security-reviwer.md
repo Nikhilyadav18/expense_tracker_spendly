@@ -22,9 +22,7 @@ description: |
   </commentary>
   </example>
 tools:
-  - view_file
-  - search_directory
-  - find_file
+  - read_file
   - run_command
 model: inherit
 subagent: true

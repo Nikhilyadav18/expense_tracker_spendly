@@ -20,7 +20,9 @@
             </a>
             <div class="nav-links">
                 {% if session.get("user_id") %}
-                <a href="{{ url_for('profile') }}">Profile</a>
+                <a href="{{ url_for('profile') }}" class="{% if request.endpoint == 'profile' %}is-active{% endif %}"{% if request.endpoint == 'profile' %} aria-current="page"{% endif %}>Profile</a>
+                <a href="{{ url_for('add_expense') }}" class="nav-cta nav-cta--accent{% if request.endpoint == 'add_expense' %} is-active{% endif %}"{% if request.endpoint == 'add_expense' %} aria-current="page"{% endif %}>Add Expense</a>
+                <a href="{{ url_for('analytics') }}" class="{% if request.endpoint == 'analytics' %}is-active{% endif %}"{% if request.endpoint == 'analytics' %} aria-current="page"{% endif %}>Analytics</a>
                 <a href="{{ url_for('logout') }}" class="nav-cta">Sign out</a>
                 {% else %}
                 <a href="{{ url_for('login') }}">Sign in</a>
@@ -29,6 +31,20 @@
             </div>
         </div>
     </nav>
+
+    {% with success_messages = get_flashed_messages(category_filter=["success"]) %}
+    {% if success_messages %}
+    <div class="toast-container" aria-live="polite">
+        {% for msg in success_messages %}
+        <div class="toast toast--success" role="status" data-dismiss-ms="3500">
+            <span class="toast-icon" aria-hidden="true">✓</span>
+            <span class="toast-message">{{ msg }}</span>
+            <button type="button" class="toast-close" aria-label="Dismiss notification">&times;</button>
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+    {% endwith %}
 
     <main class="main-content">
         {% block content %}{% endblock %}
