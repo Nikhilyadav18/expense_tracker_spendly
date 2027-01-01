@@ -201,13 +201,15 @@ def test_navbar_hides_add_expense_link_when_logged_out(client):
     assert 'href="/expenses/add"' not in resp.get_data(as_text=True)
 
 
-def test_navbar_shows_add_expense_link_when_logged_in(auth_client):
+def test_navbar_does_not_show_add_expense_link_when_logged_in(auth_client):
     resp = auth_client.get("/profile")
     assert resp.status_code == 200
     html = resp.get_data(as_text=True)
-    assert re.search(
+    nav_match = re.search(r"<nav[^>]*>.*?</nav>", html, re.IGNORECASE | re.DOTALL)
+    assert nav_match is not None
+    assert not re.search(
         r'<a[^>]*href=["\']/expenses/add["\'][^>]*>.*?Add Expense.*?</a>',
-        html,
+        nav_match.group(0),
         re.IGNORECASE | re.DOTALL,
     )
 
@@ -221,8 +223,12 @@ def test_profile_page_has_add_expense_button(auth_client):
         html,
         re.IGNORECASE | re.DOTALL,
     )
-    # Expect both navbar link and profile page Add Expense button/link
-    assert len(links) >= 2
+    assert len(links) == 1
+    filter_pos = html.find('profile-filter-bar')
+    add_pos = html.find('href="/expenses/add"')
+    summary_pos = html.find('profile-summary-grid')
+    assert filter_pos != -1 and add_pos != -1 and summary_pos != -1
+    assert filter_pos < add_pos < summary_pos
 
 
 # ---------------------------------------------------------------------------

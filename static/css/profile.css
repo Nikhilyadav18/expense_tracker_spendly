@@ -196,6 +196,17 @@
     box-shadow: 0 0 0 2px var(--accent-light);
 }
 
+.profile-add-expense {
+    display: flex;
+    justify-content: flex-start;
+    margin-bottom: 24px;
+}
+
+.profile-add-expense a:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}
+
 /* ------------------------------------------------------------------ */
 /* Summary Grid                                                        */
 /* ------------------------------------------------------------------ */
@@ -481,6 +492,15 @@
 
     .profile-filter-field {
         min-width: 0;
+    }
+
+    .profile-add-expense {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .profile-add-expense .btn-primary {
+        text-align: center;
     }
 
     .profile-actions {
