@@ -1,0 +1,22 @@
+{
+  "format-python": {
+    "PostToolUse": [
+      {
+        "matcher": "write_file|edit_file",
+        "hooks": [
+          { "type": "command", "command": "python3 ./scripts/format.py", "timeout": 30 }
+        ]
+      }
+    ]
+  },
+  "protect-db": {
+    "PreToolUse": [
+      {
+        "matcher": "run_command",
+        "hooks": [
+          { "type": "command", "command": "python3 ./scripts/protect_db.py", "timeout": 10 }
+        ]
+      }
+    ]
+  }
+}

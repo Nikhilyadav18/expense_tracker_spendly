@@ -71,7 +71,7 @@ class BackendConnectionTestCase(unittest.TestCase):
         self.assertEqual(dates, sorted(dates, reverse=True))
         for tx in txs:
             self.assertSetEqual(
-                set(tx.keys()), {"date", "description", "category", "amount"}
+                set(tx.keys()), {"id", "date", "description", "category", "amount"}
             )
 
         self.assertEqual(get_recent_transactions(self.empty_user_id), [])
