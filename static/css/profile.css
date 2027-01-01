@@ -397,7 +397,6 @@
 .tx-amount-col,
 .tx-amount {
     text-align: right;
-    padding-right: 0;
 }
 
 .tx-amount {
@@ -405,6 +404,25 @@
     color: var(--ink);
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
+}
+
+.tx-actions-col,
+.tx-actions {
+    text-align: right;
+    padding-right: 0;
+    white-space: nowrap;
+}
+
+.tx-edit-link {
+    color: var(--accent);
+    font-weight: 500;
+    font-size: 0.85rem;
+    text-decoration: none;
+}
+
+.tx-edit-link:hover {
+    color: var(--accent-dark);
+    text-decoration: underline;
 }
 
 .cat-badge {

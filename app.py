@@ -4,7 +4,16 @@ import math
 import os
 import re
 import sqlite3
-from flask import Flask, flash, redirect, render_template, request, session, url_for
+from flask import (
+    Flask,
+    abort,
+    flash,
+    redirect,
+    render_template,
+    request,
+    session,
+    url_for,
+)
 from werkzeug.security import check_password_hash, generate_password_hash
 from database.db import (
     CATEGORIES,
@@ -16,7 +25,7 @@ from database.db import (
     init_db,
     seed_db,
 )
-from database.queries import insert_expense
+from database.queries import get_expense_by_id, insert_expense, update_expense
 
 app = Flask(__name__)
 app.secret_key = os.environ.get("SECRET_KEY", "dev-secret-key-change-in-production")
@@ -61,6 +70,7 @@ def _validate_registration(
 # Routes                                                              #
 # ------------------------------------------------------------------ #
 
+
 @app.route("/")
 def landing():
     return render_template("landing.html")
@@ -81,7 +91,10 @@ def register():
 
     error = _validate_registration(name, email, password, confirm_password)
     if error:
-        return render_template("register.html", error=error, name=name, email=email), 400
+        return (
+            render_template("register.html", error=error, name=name, email=email),
+            400,
+        )
 
     password_hash = generate_password_hash(password)
     try:
@@ -150,6 +163,7 @@ def privacy():
 # ------------------------------------------------------------------ #
 # Placeholder routes — students will implement these                  #
 # ------------------------------------------------------------------ #
+
 
 @app.route("/logout")
 def logout():
@@ -256,14 +270,19 @@ def _get_profile_summary(
     date_to: str | None = None,
 ) -> dict | None:
     """Build profile summary context for a user from database.queries."""
-    from database.queries import get_summary_stats, get_user_by_id as _get_query_user_by_id
+    from database.queries import (
+        get_summary_stats,
+        get_user_by_id as _get_query_user_by_id,
+    )
 
     user = _get_query_user_by_id(user_id)
     if user is None:
         return None
 
     stats = get_summary_stats(user_id, date_from=date_from, date_to=date_to)
-    initials = "".join(part[0].upper() for part in (user["name"] or "").split()[:2]) or "U"
+    initials = (
+        "".join(part[0].upper() for part in (user["name"] or "").split()[:2]) or "U"
+    )
 
     return {
         "user": user,
@@ -463,9 +482,60 @@ def add_expense():
     return redirect(url_for("profile"))
 
 
-@app.route("/expenses/<int:id>/edit")
+@app.route("/expenses/<int:id>/edit", methods=["GET", "POST"])
 def edit_expense(id):
-    return "Edit expense — coming in Step 8"
+    user_id = session.get("user_id")
+    if not user_id:
+        return redirect(url_for("login"))
+
+    expense = get_expense_by_id(id, user_id)
+    if expense is None:
+        abort(404)
+
+    if request.method == "GET":
+        return render_template(
+            "edit_expense.html",
+            expense_id=id,
+            categories=CATEGORIES,
+            amount=f"{expense['amount']:.2f}",
+            category=expense["category"],
+            date=expense["date"],
+            description=expense["description"] or "",
+            error=None,
+        )
+
+    amount_raw = request.form.get("amount", "")
+    category = request.form.get("category", "").strip()
+    date_raw = request.form.get("date", "")
+    description_raw = request.form.get("description", "")
+
+    cleaned, error = _validate_expense_form(
+        amount_raw, category, date_raw, description_raw
+    )
+    if error:
+        return render_template(
+            "edit_expense.html",
+            expense_id=id,
+            categories=CATEGORIES,
+            amount=amount_raw,
+            category=category,
+            date=date_raw,
+            description=description_raw,
+            error=error,
+        )
+
+    update_expense(
+        expense_id=id,
+        user_id=user_id,
+        amount=cleaned["amount"],
+        category=cleaned["category"],
+        date=cleaned["date"],
+        description=cleaned["description"],
+    )
+    flash(
+        f"Updated ₹{cleaned['amount']:.2f} ({cleaned['category']}) expense.", "success"
+    )
+    return redirect(url_for("profile"))
 
 
 @app.route("/expenses/<int:id>/delete")
