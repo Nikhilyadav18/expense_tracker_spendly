@@ -253,3 +253,286 @@ def delete_expense(expense_id: int, user_id: int) -> bool:
             return cursor.rowcount > 0
     finally:
         conn.close()
+
+
+# --- Query Section 4: Advanced Analytics --- #
+
+
+def get_analytics_summary(
+    user_id: int,
+    date_from: str | None = None,
+    date_to: str | None = None,
+) -> dict:
+    """Return KPI metrics for the analytics dashboard scoped to user_id."""
+    date_sql, date_params = _build_date_clause(date_from, date_to)
+    conn = get_db()
+    try:
+        agg = conn.execute(
+            f"""
+            SELECT COUNT(*) AS transaction_count,
+                   COALESCE(SUM(amount), 0.0) AS total_spent,
+                   COALESCE(AVG(amount), 0.0) AS avg_expense,
+                   COUNT(DISTINCT date) AS active_days,
+                   MIN(date) AS min_date,
+                   MAX(date) AS max_date
+            FROM expenses
+            WHERE user_id = ?{date_sql}
+            """,
+            (user_id, *date_params),
+        ).fetchone()
+
+        count = int(agg["transaction_count"] or 0)
+        if count == 0:
+            return {
+                "total_spent": 0.0,
+                "transaction_count": 0,
+                "avg_expense": 0.0,
+                "daily_avg": 0.0,
+                "active_days": 0,
+                "highest_expense": None,
+            }
+
+        total_spent = round(float(agg["total_spent"]), 2)
+        avg_expense = round(float(agg["avg_expense"]), 2)
+        active_days = int(agg["active_days"] or 0)
+
+        span_start_str = date_from or agg["min_date"]
+        span_end_str = date_to or agg["max_date"]
+        span_days = active_days
+        if span_start_str and span_end_str:
+            try:
+                start_dt = datetime.datetime.strptime(span_start_str, "%Y-%m-%d").date()
+                end_dt = datetime.datetime.strptime(span_end_str, "%Y-%m-%d").date()
+                span_days = max((end_dt - start_dt).days + 1, 1)
+            except ValueError:
+                span_days = max(active_days, 1)
+
+        daily_avg = round(total_spent / max(span_days, 1), 2)
+
+        top_row = conn.execute(
+            f"""
+            SELECT id, amount, category, date, description
+            FROM expenses
+            WHERE user_id = ?{date_sql}
+            ORDER BY amount DESC, date DESC, id DESC
+            LIMIT 1
+            """,
+            (user_id, *date_params),
+        ).fetchone()
+
+        highest_expense = (
+            {
+                "id": top_row["id"],
+                "amount": round(float(top_row["amount"]), 2),
+                "category": top_row["category"],
+                "date": top_row["date"],
+                "description": top_row["description"],
+            }
+            if top_row
+            else None
+        )
+
+        return {
+            "total_spent": total_spent,
+            "transaction_count": count,
+            "avg_expense": avg_expense,
+            "daily_avg": daily_avg,
+            "active_days": active_days,
+            "highest_expense": highest_expense,
+        }
+    finally:
+        conn.close()
+
+
+def get_monthly_spending(
+    user_id: int,
+    date_from: str | None = None,
+    date_to: str | None = None,
+) -> list[dict]:
+    """Return chronological monthly spending totals with percentage of peak month."""
+    date_sql, date_params = _build_date_clause(date_from, date_to)
+    conn = get_db()
+    try:
+        rows = conn.execute(
+            f"""
+            SELECT substr(date, 1, 7) AS month,
+                   SUM(amount) AS amount,
+                   COUNT(*) AS count
+            FROM expenses
+            WHERE user_id = ?{date_sql}
+            GROUP BY substr(date, 1, 7)
+            ORDER BY month ASC
+            """,
+            (user_id, *date_params),
+        ).fetchall()
+
+        if not rows:
+            return []
+
+        max_amount = max(float(row["amount"]) for row in rows) or 1.0
+        result = []
+        for row in rows:
+            month_str = row["month"]
+            try:
+                label = datetime.datetime.strptime(month_str, "%Y-%m").strftime("%b %Y")
+            except ValueError:
+                label = month_str
+            amt = round(float(row["amount"]), 2)
+            result.append(
+                {
+                    "month": month_str,
+                    "label": label,
+                    "amount": amt,
+                    "count": int(row["count"]),
+                    "pct_of_max": int(round((amt / max_amount) * 100)),
+                }
+            )
+        return result
+    finally:
+        conn.close()
+
+
+def get_analytics_category_breakdown(
+    user_id: int,
+    date_from: str | None = None,
+    date_to: str | None = None,
+) -> list[dict]:
+    """Return per-category spending totals, counts, and integer percentages summing to 100."""
+    date_sql, date_params = _build_date_clause(date_from, date_to)
+    conn = get_db()
+    try:
+        rows = conn.execute(
+            f"""
+            SELECT category AS name,
+                   SUM(amount) AS amount,
+                   COUNT(*) AS count
+            FROM expenses
+            WHERE user_id = ?{date_sql}
+            GROUP BY category
+            ORDER BY amount DESC, category ASC
+            """,
+            (user_id, *date_params),
+        ).fetchall()
+
+        if not rows:
+            return []
+
+        total = sum(float(row["amount"]) for row in rows)
+        if total <= 0:
+            return []
+
+        result = [
+            {
+                "name": row["name"],
+                "amount": round(float(row["amount"]), 2),
+                "count": int(row["count"]),
+                "pct": int(round(float(row["amount"]) / total * 100)),
+                "badge_class": f"cat-badge--{(row['name'] or 'other').lower()}",
+                "bar_class": f"cat-fill--{(row['name'] or 'other').lower()}",
+            }
+            for row in rows
+        ]
+        result[0]["pct"] += 100 - sum(item["pct"] for item in result)
+        return result
+    finally:
+        conn.close()
+
+
+_WEEKDAY_NAMES = [
+    ("Monday", "Mon"),
+    ("Tuesday", "Tue"),
+    ("Wednesday", "Wed"),
+    ("Thursday", "Thu"),
+    ("Friday", "Fri"),
+    ("Saturday", "Sat"),
+    ("Sunday", "Sun"),
+]
+
+
+def get_weekday_spending(
+    user_id: int,
+    date_from: str | None = None,
+    date_to: str | None = None,
+) -> list[dict]:
+    """Return Monday-Sunday spending totals with peak day flagged."""
+    date_sql, date_params = _build_date_clause(date_from, date_to)
+    conn = get_db()
+    try:
+        rows = conn.execute(
+            f"""
+            SELECT CAST(strftime('%w', date) AS INTEGER) AS sql_dow,
+                   SUM(amount) AS amount,
+                   COUNT(*) AS count
+            FROM expenses
+            WHERE user_id = ?{date_sql}
+            GROUP BY sql_dow
+            """,
+            (user_id, *date_params),
+        ).fetchall()
+
+        totals = {i: {"amount": 0.0, "count": 0} for i in range(7)}
+        for row in rows:
+            sql_dow = row["sql_dow"]
+            if sql_dow is None:
+                continue
+            py_dow = (int(sql_dow) - 1) % 7
+            totals[py_dow] = {
+                "amount": round(float(row["amount"]), 2),
+                "count": int(row["count"]),
+            }
+
+        max_amount = max(item["amount"] for item in totals.values())
+        result = []
+        for idx, (full_name, short_name) in enumerate(_WEEKDAY_NAMES):
+            amt = totals[idx]["amount"]
+            cnt = totals[idx]["count"]
+            pct_of_max = int(round((amt / max_amount) * 100)) if max_amount > 0 else 0
+            result.append(
+                {
+                    "day_index": idx,
+                    "day_name": full_name,
+                    "short_name": short_name,
+                    "amount": amt,
+                    "count": cnt,
+                    "pct_of_max": pct_of_max,
+                    "is_peak": max_amount > 0 and amt == max_amount,
+                }
+            )
+        return result
+    finally:
+        conn.close()
+
+
+def get_top_expenses(
+    user_id: int,
+    limit: int = 5,
+    date_from: str | None = None,
+    date_to: str | None = None,
+) -> list[dict]:
+    """Return the largest expenses for user_id ordered by amount descending."""
+    date_sql, date_params = _build_date_clause(date_from, date_to)
+    conn = get_db()
+    try:
+        rows = conn.execute(
+            f"""
+            SELECT id, date, description, category, amount
+            FROM expenses
+            WHERE user_id = ?{date_sql}
+            ORDER BY amount DESC, date DESC, id DESC
+            LIMIT ?
+            """,
+            (user_id, *date_params, limit),
+        ).fetchall()
+        return [
+            {
+                "id": row["id"],
+                "date": row["date"],
+                "description": row["description"],
+                "category": row["category"],
+                "amount": round(float(row["amount"]), 2),
+                "badge_class": f"cat-badge--{(row['category'] or 'other').lower()}",
+            }
+            for row in rows
+        ]
+    finally:
+        conn.close()

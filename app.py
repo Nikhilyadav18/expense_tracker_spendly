@@ -27,7 +27,12 @@ from database.db import (
 )
 from database.queries import (
     delete_expense as delete_expense_query,
+    get_analytics_category_breakdown,
+    get_analytics_summary,
     get_expense_by_id,
+    get_monthly_spending,
+    get_top_expenses,
+    get_weekday_spending,
     insert_expense,
     update_expense,
 )
@@ -346,6 +351,20 @@ def profile_categories():
     return {"categories": _get_profile_categories(user_id)}
 
 
+def _resolve_active_preset(
+    date_from: str | None,
+    date_to: str | None,
+    presets: dict[str, dict[str, str]],
+) -> str:
+    """Return the matching preset key for (date_from, date_to), 'custom', or 'all_time'."""
+    if not (date_from and date_to):
+        return "all_time"
+    for key, bounds in presets.items():
+        if date_from == bounds["date_from"] and date_to == bounds["date_to"]:
+            return key
+    return "custom"
+
+
 @app.route("/profile")
 def profile():
     user_id = session.get("user_id")
@@ -354,14 +373,7 @@ def profile():
 
     date_from, date_to = _resolve_profile_date_filter(request.args)
     presets = _compute_date_presets()
-
-    active_preset = "all_time"
-    if date_from and date_to:
-        active_preset = "custom"
-        for key, bounds in presets.items():
-            if date_from == bounds["date_from"] and date_to == bounds["date_to"]:
-                active_preset = key
-                break
+    active_preset = _resolve_active_preset(date_from, date_to, presets)
 
     summary = _get_profile_summary(user_id, date_from=date_from, date_to=date_to)
     if not summary:
@@ -397,7 +409,39 @@ def analytics():
     user_id = session.get("user_id")
     if not user_id:
         return redirect(url_for("login"))
-    return render_template("analytics.html")
+
+    date_from, date_to = _resolve_profile_date_filter(request.args)
+    presets = _compute_date_presets()
+    active_preset = _resolve_active_preset(date_from, date_to, presets)
+
+    summary = get_analytics_summary(user_id, date_from=date_from, date_to=date_to)
+    monthly_spending = get_monthly_spending(
+        user_id, date_from=date_from, date_to=date_to
+    )
+    category_breakdown = get_analytics_category_breakdown(
+        user_id, date_from=date_from, date_to=date_to
+    )
+    weekday_spending = get_weekday_spending(
+        user_id, date_from=date_from, date_to=date_to
+    )
+    top_expenses = get_top_expenses(
+        user_id, limit=5, date_from=date_from, date_to=date_to
+    )
+    peak_weekday = next((day for day in weekday_spending if day["is_peak"]), None)
+
+    return render_template(
+        "analytics.html",
+        summary=summary,
+        monthly_spending=monthly_spending,
+        category_breakdown=category_breakdown,
+        weekday_spending=weekday_spending,
+        peak_weekday=peak_weekday,
+        top_expenses=top_expenses,
+        date_from=date_from,
+        date_to=date_to,
+        presets=presets,
+        active_preset=active_preset,
+    )
 
 
 def _validate_expense_form(
