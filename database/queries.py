@@ -236,3 +236,20 @@ def update_expense(
             return cursor.rowcount > 0
     finally:
         conn.close()
+
+
+def delete_expense(expense_id: int, user_id: int) -> bool:
+    """Delete an expense owned by user_id; return True if a row was deleted."""
+    conn = get_db()
+    try:
+        with conn:
+            cursor = conn.execute(
+                """
+                DELETE FROM expenses
+                WHERE id = ? AND user_id = ?
+                """,
+                (expense_id, user_id),
+            )
+            return cursor.rowcount > 0
+    finally:
+        conn.close()

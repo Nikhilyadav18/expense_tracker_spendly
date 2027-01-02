@@ -25,7 +25,12 @@ from database.db import (
     init_db,
     seed_db,
 )
-from database.queries import get_expense_by_id, insert_expense, update_expense
+from database.queries import (
+    delete_expense as delete_expense_query,
+    get_expense_by_id,
+    insert_expense,
+    update_expense,
+)
 
 app = Flask(__name__)
 app.secret_key = os.environ.get("SECRET_KEY", "dev-secret-key-change-in-production")
@@ -538,9 +543,21 @@ def edit_expense(id):
     return redirect(url_for("profile"))
 
 
-@app.route("/expenses/<int:id>/delete")
+@app.route("/expenses/<int:id>/delete", methods=["POST"])
 def delete_expense(id):
-    return "Delete expense — coming in Step 9"
+    user_id = session.get("user_id")
+    if not user_id:
+        return redirect(url_for("login"))
+
+    expense = get_expense_by_id(id, user_id)
+    if expense is None:
+        abort(404)
+
+    delete_expense_query(id, user_id)
+    flash(
+        f"Deleted ₹{expense['amount']:.2f} ({expense['category']}) expense.", "success"
+    )
+    return redirect(url_for("profile"))
 
 
 if __name__ == "__main__":
