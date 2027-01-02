@@ -104,13 +104,6 @@ python3 app.py
 
 The app starts on `http://127.0.0.1:5001` (with `debug=True`).
 
-### Demo Account
-
-When `expense_tracker.db` is initialized for the first time, a demo user is seeded automatically:
-
-- **Email:** `demo@spendly.com`
-- **Password:** `demo123`
-
 ---
 
 ## Routes Reference
