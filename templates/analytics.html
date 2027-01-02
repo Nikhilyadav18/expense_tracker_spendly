@@ -8,25 +8,103 @@
 
 {% block content %}
 <section class="analytics-page" aria-label="Advanced Analytics">
-    <div class="analytics-card">
-        <img
-            src="{{ url_for('static', filename='images/analytics/upper-corner-accent.svg') }}"
-            alt=""
-            width="160"
-            height="160"
-            class="analytics-corner-accent analytics-corner-accent--upper"
-            aria-hidden="true"
-        >
-        <img
-            src="{{ url_for('static', filename='images/analytics/lower-corner-accent.svg') }}"
-            alt=""
-            width="160"
-            height="160"
-            class="analytics-corner-accent analytics-corner-accent--lower"
-            aria-hidden="true"
-        >
+    <div class="analytics-container">
 
-        <div class="analytics-status-block">
+        <header class="analytics-card analytics-hero-card">
+            <img
+                src="{{ url_for('static', filename='images/analytics/upper-corner-accent.svg') }}"
+                alt=""
+                width="160"
+                height="160"
+                class="analytics-corner-accent analytics-corner-accent--upper"
+                aria-hidden="true"
+            >
+            <img
+                src="{{ url_for('static', filename='images/analytics/lower-corner-accent.svg') }}"
+                alt=""
+                width="160"
+                height="160"
+                class="analytics-corner-accent analytics-corner-accent--lower"
+                aria-hidden="true"
+            >
+
+            <div class="analytics-hero-top">
+                <div class="analytics-hero-left">
+                    <div class="analytics-badge">
+                        <span class="analytics-badge-label">Insights</span>
+                    </div>
+                    <h1 class="analytics-title">Advanced Analytics</h1>
+                    <p class="analytics-description">
+                        Deep-dive into your spending patterns, monthly momentum, and top categories.
+                    </p>
+                </div>
+                <div class="analytics-hero-actions">
+                    <a href="{{ url_for('add_expense') }}" class="analytics-action-btn">Add Expense</a>
+                    <a href="{{ url_for('profile') }}" class="analytics-secondary-btn">Back to Profile</a>
+                </div>
+            </div>
+
+            <div class="analytics-filter-bar" aria-label="Filter analytics by date">
+                {% with messages = get_flashed_messages(with_categories=True) %}
+                    {% if messages %}
+                        {% for category, msg in messages %}
+                        {% if category != "success" %}
+                        <p class="analytics-filter-error" role="alert">{{ msg }}</p>
+                        {% endif %}
+                        {% endfor %}
+                    {% endif %}
+                {% endwith %}
+
+                <div class="analytics-filter-presets">
+                    <a
+                        href="{{ url_for('analytics', date_from=presets.this_month.date_from, date_to=presets.this_month.date_to) }}"
+                        class="analytics-preset-btn {% if active_preset == 'this_month' %}is-active{% endif %}"
+                    >This Month</a>
+                    <a
+                        href="{{ url_for('analytics', date_from=presets.last_3_months.date_from, date_to=presets.last_3_months.date_to) }}"
+                        class="analytics-preset-btn {% if active_preset == 'last_3_months' %}is-active{% endif %}"
+                    >Last 3 Months</a>
+                    <a
+                        href="{{ url_for('analytics', date_from=presets.last_6_months.date_from, date_to=presets.last_6_months.date_to) }}"
+                        class="analytics-preset-btn {% if active_preset == 'last_6_months' %}is-active{% endif %}"
+                    >Last 6 Months</a>
+                    <a
+                        href="{{ url_for('analytics') }}"
+                        class="analytics-preset-btn {% if active_preset == 'all_time' %}is-active{% endif %}"
+                    >All Time</a>
+                </div>
+
+                <form method="get" action="{{ url_for('analytics') }}" class="analytics-filter-form">
+                    <div class="analytics-filter-field">
+                        <label for="analytics_date_from" class="analytics-filter-label">From</label>
+                        <input
+                            type="date"
+                            id="analytics_date_from"
+                            name="date_from"
+                            value="{{ date_from or '' }}"
+                            class="analytics-filter-input"
+                        >
+                    </div>
+                    <div class="analytics-filter-field">
+                        <label for="analytics_date_to" class="analytics-filter-label">To</label>
+                        <input
+                            type="date"
+                            id="analytics_date_to"
+                            name="date_to"
+                            value="{{ date_to or '' }}"
+                            class="analytics-filter-input"
+                        >
+                    </div>
+                    <button
+                        type="submit"
+                        class="analytics-apply-btn {% if active_preset == 'custom' %}is-active{% endif %}"
+                    >Apply</button>
+                </form>
+            </div>
+        </header>
+
+        {% if summary.transaction_count == 0 %}
+        <div class="analytics-card analytics-empty-card">
             <div class="analytics-clock-tile" aria-hidden="true">
                 <img
                     src="{{ url_for('static', filename='images/analytics/outlined-clock.svg') }}"
@@ -36,32 +114,168 @@
                     class="analytics-clock-icon"
                 >
             </div>
-
-            <div class="analytics-announcement">
-                <div class="analytics-badge">
-                    <span class="analytics-badge-label">Coming Soon</span>
-                </div>
-
-                <div class="analytics-copy">
-                    <h1 class="analytics-title">Advanced Analytics</h1>
-                    <p class="analytics-description">
-                        We're working on powerful insights and visualizations to help you understand your spending patterns better.
-                    </p>
-                </div>
+            <div class="analytics-copy">
+                <h2 class="analytics-empty-title">No expenses in this period</h2>
+                <p class="analytics-description">
+                    {% if date_from and date_to %}
+                    No expenses were recorded between {{ date_from }} and {{ date_to }}. Try another date range or add a new expense.
+                    {% else %}
+                    Log your first expense to unlock monthly trends, category breakdowns, and spending insights.
+                    {% endif %}
+                </p>
+            </div>
+            <div class="analytics-empty-actions">
+                <a href="{{ url_for('add_expense') }}" class="analytics-action-btn">Add Expense</a>
+                {% if date_from and date_to %}
+                <a href="{{ url_for('analytics') }}" class="analytics-secondary-btn">View All Time</a>
+                {% endif %}
             </div>
         </div>
+        {% else %}
 
-        <div class="analytics-footer-note">
-            <img
-                src="{{ url_for('static', filename='images/analytics/progress-dots.svg') }}"
-                alt=""
-                width="52"
-                height="12"
-                class="analytics-progress-dots"
-                aria-hidden="true"
-            >
-            <p class="analytics-closing-note">We're crafting something special</p>
+        <div class="analytics-kpi-grid" aria-label="Key spending metrics">
+            <article class="analytics-card analytics-kpi-card">
+                <span class="analytics-kpi-label">Total Spent</span>
+                <strong class="analytics-kpi-value">₹{{ "%.2f"|format(summary.total_spent) }}</strong>
+                <span class="analytics-kpi-hint">Across {{ summary.transaction_count }} expense{{ '' if summary.transaction_count == 1 else 's' }}</span>
+            </article>
+
+            <article class="analytics-card analytics-kpi-card">
+                <span class="analytics-kpi-label">Average Expense</span>
+                <strong class="analytics-kpi-value">₹{{ "%.2f"|format(summary.avg_expense) }}</strong>
+                <span class="analytics-kpi-hint">Mean per transaction</span>
+            </article>
+
+            <article class="analytics-card analytics-kpi-card">
+                <span class="analytics-kpi-label">Daily Average</span>
+                <strong class="analytics-kpi-value">₹{{ "%.2f"|format(summary.daily_avg) }}</strong>
+                <span class="analytics-kpi-hint">{{ summary.active_days }} active spending day{{ '' if summary.active_days == 1 else 's' }}</span>
+            </article>
+
+            <article class="analytics-card analytics-kpi-card">
+                <span class="analytics-kpi-label">Highest Expense</span>
+                {% if summary.highest_expense %}
+                <strong class="analytics-kpi-value">₹{{ "%.2f"|format(summary.highest_expense.amount) }}</strong>
+                <span class="analytics-kpi-hint">{{ summary.highest_expense.category }} · {{ summary.highest_expense.date }}</span>
+                {% else %}
+                <strong class="analytics-kpi-value">—</strong>
+                <span class="analytics-kpi-hint">No expenses yet</span>
+                {% endif %}
+            </article>
         </div>
+
+        <div class="analytics-panels-grid">
+            <section class="analytics-card analytics-panel" aria-label="Monthly spending trend">
+                <div class="analytics-panel-header">
+                    <div>
+                        <span class="analytics-panel-kicker">Trajectory</span>
+                        <h2 class="analytics-panel-title">Monthly Spending Trend</h2>
+                    </div>
+                    <span class="analytics-panel-meta">{{ monthly_spending|length }} month{{ '' if monthly_spending|length == 1 else 's' }}</span>
+                </div>
+
+                <div class="analytics-monthly-chart" role="list">
+                    {% for item in monthly_spending %}
+                    <div class="analytics-month-col" role="listitem">
+                        <span class="analytics-month-amount">₹{{ "%.0f"|format(item.amount) }}</span>
+                        <div class="analytics-month-track" aria-hidden="true">
+                            <div
+                                class="analytics-month-bar"
+                                style="height: {{ [item.pct_of_max, 8]|max }}%;"
+                                title="{{ item.label }}: ₹{{ '%.2f'|format(item.amount) }} ({{ item.count }} tx)"
+                            ></div>
+                        </div>
+                        <span class="analytics-month-label">{{ item.label }}</span>
+                        <span class="analytics-month-count">{{ item.count }} tx</span>
+                    </div>
+                    {% endfor %}
+                </div>
+            </section>
+
+            <section class="analytics-card analytics-panel" aria-label="Category breakdown">
+                <div class="analytics-panel-header">
+                    <div>
+                        <span class="analytics-panel-kicker">Distribution</span>
+                        <h2 class="analytics-panel-title">Category Breakdown</h2>
+                    </div>
+                    <span class="analytics-panel-meta">{{ category_breakdown|length }} categor{{ 'y' if category_breakdown|length == 1 else 'ies' }}</span>
+                </div>
+
+                <ul class="analytics-cat-list">
+                    {% for cat in category_breakdown %}
+                    <li class="analytics-cat-item">
+                        <div class="analytics-cat-row">
+                            <div class="analytics-cat-name-wrap">
+                                <span class="cat-badge {{ cat.badge_class }}">{{ cat.name }}</span>
+                                <span class="analytics-cat-count">{{ cat.count }} tx</span>
+                            </div>
+                            <div class="analytics-cat-values">
+                                <strong class="analytics-cat-amount">₹{{ "%.2f"|format(cat.amount) }}</strong>
+                                <span class="analytics-cat-pct">{{ cat.pct }}%</span>
+                            </div>
+                        </div>
+                        <div class="analytics-cat-track" aria-hidden="true">
+                            <div class="analytics-cat-fill {{ cat.bar_class }}" style="width: {{ cat.pct }}%;"></div>
+                        </div>
+                    </li>
+                    {% endfor %}
+                </ul>
+            </section>
+
+            <section class="analytics-card analytics-panel" aria-label="Day of week spending">
+                <div class="analytics-panel-header">
+                    <div>
+                        <span class="analytics-panel-kicker">Rhythm</span>
+                        <h2 class="analytics-panel-title">Day-of-Week Pattern</h2>
+                    </div>
+                    {% if peak_weekday %}
+                    <span class="analytics-panel-meta">Peak: {{ peak_weekday.day_name }}</span>
+                    {% endif %}
+                </div>
+
+                <ul class="analytics-weekday-list">
+                    {% for day in weekday_spending %}
+                    <li class="analytics-weekday-item {% if day.is_peak %}is-peak{% endif %}">
+                        <span class="analytics-weekday-name">{{ day.short_name }}</span>
+                        <div class="analytics-weekday-track" aria-hidden="true">
+                            <div class="analytics-weekday-fill" style="width: {{ day.pct_of_max }}%;"></div>
+                        </div>
+                        <span class="analytics-weekday-amount">₹{{ "%.2f"|format(day.amount) }}</span>
+                    </li>
+                    {% endfor %}
+                </ul>
+            </section>
+
+            <section class="analytics-card analytics-panel" aria-label="Top expenses">
+                <div class="analytics-panel-header">
+                    <div>
+                        <span class="analytics-panel-kicker">Highlights</span>
+                        <h2 class="analytics-panel-title">Top Expenses</h2>
+                    </div>
+                    <span class="analytics-panel-meta">Largest {{ top_expenses|length }}</span>
+                </div>
+
+                <ul class="analytics-top-list">
+                    {% for tx in top_expenses %}
+                    <li class="analytics-top-item">
+                        <div class="analytics-top-main">
+                            <span class="analytics-top-desc">{{ tx.description or tx.category }}</span>
+                            <div class="analytics-top-sub">
+                                <span class="cat-badge {{ tx.badge_class }}">{{ tx.category }}</span>
+                                <span class="analytics-top-date">{{ tx.date }}</span>
+                            </div>
+                        </div>
+                        <div class="analytics-top-right">
+                            <strong class="analytics-top-amount">₹{{ "%.2f"|format(tx.amount) }}</strong>
+                            <a href="{{ url_for('edit_expense', id=tx.id) }}" class="analytics-top-edit">Edit</a>
+                        </div>
+                    </li>
+                    {% endfor %}
+                </ul>
+            </section>
+        </div>
+
+        {% endif %}
     </div>
 </section>
 {% endblock %}
